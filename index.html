@@ -4,907 +4,455 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AITRICS SaaS 라이선스 대시보드</title>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@3.28.0/lib/msal-browser.min.js"></script>
 <style>
   :root {
-    --bg: #f7f7f5;
-    --surface: #ffffff;
-    --border: #e4e3df;
-    --border-strong: #c9c8c3;
-    --text: #1a1a18;
-    --text-muted: #6b6a66;
-    --text-faint: #9b9a96;
-    --accent: #1a1a18;
-    --green: #1a7a4a;
-    --green-bg: #eaf5ef;
-    --red: #c0392b;
-    --red-bg: #fdf0ee;
-    --amber: #b35c00;
-    --amber-bg: #fef5e7;
-    --blue: #1558a8;
-    --blue-bg: #eef4fd;
-    --radius: 10px;
-    --radius-sm: 6px;
+    --bg:#f7f7f5;--surface:#fff;--border:#e4e3df;--border-strong:#c9c8c3;
+    --text:#1a1a18;--text-muted:#6b6a66;--text-faint:#9b9a96;
+    --green:#1a7a4a;--green-bg:#eaf5ef;--red:#c0392b;--red-bg:#fdf0ee;
+    --amber:#b35c00;--amber-bg:#fef5e7;--blue:#1558a8;--blue-bg:#eef4fd;
+    --radius:10px;--radius-sm:6px;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.6; min-height: 100vh; }
-
-  /* Layout */
-  .app { display: flex; min-height: 100vh; }
-  .sidebar { width: 220px; background: var(--surface); border-right: 1px solid var(--border); padding: 1.5rem 1rem; flex-shrink: 0; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; overflow-y: auto; z-index: 10; }
-  .main { margin-left: 220px; flex: 1; padding: 2rem; max-width: 1100px; }
-
-  /* Sidebar */
-  .logo { font-size: 13px; font-weight: 600; color: var(--text); letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 2rem; padding: 0 0.5rem; }
-  .logo span { color: var(--text-muted); font-weight: 400; }
-  .nav-section { font-size: 11px; font-weight: 600; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.08em; margin: 1.25rem 0 0.5rem; padding: 0 0.5rem; }
-  .nav-item { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: var(--radius-sm); cursor: pointer; color: var(--text-muted); font-size: 13px; transition: background 0.15s; border: none; background: none; width: 100%; text-align: left; }
-  .nav-item:hover { background: var(--bg); color: var(--text); }
-  .nav-item.active { background: var(--bg); color: var(--text); font-weight: 500; }
-  .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.7; }
-  .nav-item.active svg { opacity: 1; }
-  .conn-badge { margin-top: auto; padding: 0.75rem; background: var(--bg); border-radius: var(--radius-sm); font-size: 12px; }
-  .conn-badge .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 5px; vertical-align: middle; }
-  .dot-green { background: var(--green); }
-  .dot-red { background: var(--red); }
-  .dot-amber { background: #f59e0b; }
-
-  /* Pages */
-  .page { display: none; }
-  .page.active { display: block; }
-  .page-header { margin-bottom: 1.75rem; }
-  .page-title { font-size: 20px; font-weight: 600; color: var(--text); }
-  .page-sub { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
-
-  /* Cards grid */
-  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 1.75rem; }
-  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.1rem 1.25rem; }
-  .stat-label { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
-  .stat-val { font-size: 26px; font-weight: 600; color: var(--text); line-height: 1; }
-  .stat-detail { font-size: 12px; color: var(--text-faint); margin-top: 5px; }
-  .stat-card.warn .stat-val { color: var(--amber); }
-  .stat-card.danger .stat-val { color: var(--red); }
-
-  /* Panel */
-  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 1.25rem; overflow: hidden; }
-  .panel-head { padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  .panel-title { font-size: 14px; font-weight: 500; }
-  .panel-body { padding: 1.25rem; }
-
-  /* Table */
-  .table-wrap { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th { text-align: left; padding: 8px 12px; color: var(--text-faint); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid var(--border); white-space: nowrap; }
-  td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-  tr:last-child td { border-bottom: none; }
-  tr.warn-row td { background: #fffbf0; }
-  .empty-row td { text-align: center; padding: 2.5rem; color: var(--text-faint); font-size: 13px; }
-
-  /* Badges */
-  .badge { display: inline-flex; align-items: center; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
-  .badge-green { background: var(--green-bg); color: var(--green); }
-  .badge-red { background: var(--red-bg); color: var(--red); }
-  .badge-amber { background: var(--amber-bg); color: var(--amber); }
-  .badge-blue { background: var(--blue-bg); color: var(--blue); }
-  .badge-gray { background: var(--bg); color: var(--text-muted); }
-
-  /* Buttons */
-  .btn { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; padding: 5px 12px; border-radius: var(--radius-sm); cursor: pointer; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); transition: background 0.15s; white-space: nowrap; }
-  .btn:hover { background: var(--bg); }
-  .btn-primary { background: var(--text); color: #fff; border-color: var(--text); }
-  .btn-primary:hover { background: #333; }
-  .btn-danger { color: var(--red); border-color: #f5c6c2; }
-  .btn-danger:hover { background: var(--red-bg); }
-  .btn-sm { font-size: 11px; padding: 3px 9px; }
-  .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
-
-  /* Form */
-  .form-group { margin-bottom: 1rem; }
-  .form-label { font-size: 12px; font-weight: 500; color: var(--text-muted); display: block; margin-bottom: 5px; }
-  .form-input { width: 100%; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); font-size: 13px; background: var(--surface); color: var(--text); transition: border 0.15s; }
-  .form-input:focus { outline: none; border-color: var(--text); }
-  .form-hint { font-size: 11px; color: var(--text-faint); margin-top: 4px; }
-  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-
-  /* Search row */
-  .toolbar { display: flex; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap; }
-  .toolbar input, .toolbar select { font-size: 13px; padding: 6px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
-  .toolbar input { flex: 1; min-width: 160px; }
-
-  /* Tabs */
-  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 1.25rem; }
-  .tab-btn { font-size: 13px; padding: 7px 14px; cursor: pointer; color: var(--text-muted); border: none; background: none; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color 0.15s; }
-  .tab-btn:hover { color: var(--text); }
-  .tab-btn.active { color: var(--text); border-bottom-color: var(--text); font-weight: 500; }
-
-  /* Alert */
-  .alert { padding: 10px 14px; border-radius: var(--radius-sm); font-size: 13px; margin-bottom: 1rem; }
-  .alert-info { background: var(--blue-bg); color: var(--blue); border: 1px solid #c3d9f7; }
-  .alert-warn { background: var(--amber-bg); color: var(--amber); border: 1px solid #f7d8a0; }
-  .alert-danger { background: var(--red-bg); color: var(--red); border: 1px solid #f5c6c2; }
-
-  /* Modal */
-  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 100; align-items: center; justify-content: center; }
-  .modal-overlay.open { display: flex; }
-  .modal { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); padding: 1.5rem; width: 100%; max-width: 440px; box-shadow: 0 8px 32px rgba(0,0,0,0.12); }
-  .modal-title { font-size: 16px; font-weight: 600; margin-bottom: 1.25rem; }
-  .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 1.25rem; }
-
-  /* User name */
-  .user-name { font-weight: 500; }
-  .user-email { font-size: 12px; color: var(--text-faint); }
-
-  /* Days indicator */
-  .days-ok { color: var(--text-muted); }
-  .days-warn { color: var(--amber); font-weight: 500; }
-  .days-na { color: var(--text-faint); font-style: italic; }
-
-  @media (max-width: 700px) {
-    .sidebar { display: none; }
-    .main { margin-left: 0; padding: 1rem; }
-    .form-grid { grid-template-columns: 1fr; }
-  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;min-height:100vh;}
+  .app{display:flex;min-height:100vh;}
+  .sidebar{width:220px;background:var(--surface);border-right:1px solid var(--border);padding:1.5rem 1rem;flex-shrink:0;display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;overflow-y:auto;z-index:10;}
+  .main{margin-left:220px;flex:1;padding:2rem;max-width:1100px;}
+  .logo{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-bottom:2rem;padding:0 .5rem;}
+  .logo span{color:var(--text-muted);font-weight:400;}
+  .nav-section{font-size:11px;font-weight:600;color:var(--text-faint);text-transform:uppercase;letter-spacing:.08em;margin:1.25rem 0 .5rem;padding:0 .5rem;}
+  .nav-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--radius-sm);cursor:pointer;color:var(--text-muted);font-size:13px;transition:background .15s;border:none;background:none;width:100%;text-align:left;}
+  .nav-item:hover{background:var(--bg);color:var(--text);}
+  .nav-item.active{background:var(--bg);color:var(--text);font-weight:500;}
+  .nav-item svg{width:16px;height:16px;flex-shrink:0;opacity:.7;}
+  .nav-item.active svg{opacity:1;}
+  .conn-info{margin-top:auto;padding:.75rem;background:var(--bg);border-radius:var(--radius-sm);font-size:12px;color:var(--text-muted);}
+  .dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:middle;}
+  .dot-g{background:var(--green);}.dot-r{background:var(--red);}.dot-a{background:#f59e0b;}
+  .page{display:none;}.page.active{display:block;}
+  .page-header{margin-bottom:1.75rem;}
+  .page-title{font-size:20px;font-weight:600;}
+  .page-sub{font-size:13px;color:var(--text-muted);margin-top:3px;}
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:1.75rem;}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem 1.25rem;}
+  .stat-label{font-size:12px;color:var(--text-muted);margin-bottom:6px;}
+  .stat-val{font-size:26px;font-weight:600;line-height:1;}
+  .stat-detail{font-size:12px;color:var(--text-faint);margin-top:5px;}
+  .stat-card.warn .stat-val{color:var(--amber);}
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:1.25rem;overflow:hidden;}
+  .panel-head{padding:1rem 1.25rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+  .panel-title{font-size:14px;font-weight:500;}
+  .panel-body{padding:1.25rem;}
+  .table-wrap{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{text-align:left;padding:8px 12px;color:var(--text-faint);font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--border);white-space:nowrap;}
+  td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}
+  tr.wrow td{background:#fffbf0;}
+  .erow td{text-align:center;padding:2.5rem;color:var(--text-faint);font-size:13px;}
+  .badge{display:inline-flex;align-items:center;font-size:11px;font-weight:500;padding:2px 8px;border-radius:20px;white-space:nowrap;}
+  .bg{background:var(--green-bg);color:var(--green);}
+  .br{background:var(--red-bg);color:var(--red);}
+  .ba{background:var(--amber-bg);color:var(--amber);}
+  .bb{background:var(--blue-bg);color:var(--blue);}
+  .bgr{background:var(--bg);color:var(--text-muted);}
+  .btn{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;padding:5px 12px;border-radius:var(--radius-sm);cursor:pointer;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);transition:background .15s;white-space:nowrap;}
+  .btn:hover{background:var(--bg);}
+  .btn-p{background:var(--text);color:#fff;border-color:var(--text);}
+  .btn-p:hover{background:#333;}
+  .btn-d{color:var(--red);border-color:#f5c6c2;}
+  .btn-d:hover{background:var(--red-bg);}
+  .btn-s{font-size:11px;padding:3px 9px;}
+  .brow{display:flex;gap:6px;flex-wrap:wrap;}
+  .fg{margin-bottom:1rem;}
+  .fl{font-size:12px;font-weight:500;color:var(--text-muted);display:block;margin-bottom:5px;}
+  .fi{width:100%;padding:8px 10px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);font-size:13px;background:var(--surface);color:var(--text);}
+  .fi:focus{outline:none;border-color:var(--text);}
+  .fh{font-size:11px;color:var(--text-faint);margin-top:4px;}
+  .toolbar{display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap;}
+  .toolbar input,.toolbar select{font-size:13px;padding:6px 10px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);}
+  .toolbar input{flex:1;min-width:160px;}
+  .alert{padding:10px 14px;border-radius:var(--radius-sm);font-size:13px;margin-bottom:1rem;}
+  .ai{background:var(--blue-bg);color:var(--blue);border:1px solid #c3d9f7;}
+  .aw{background:var(--amber-bg);color:var(--amber);border:1px solid #f7d8a0;}
+  .ad{background:var(--red-bg);color:var(--red);border:1px solid #f5c6c2;}
+  .as{background:var(--green-bg);color:var(--green);border:1px solid #9fe1cb;}
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:100;align-items:center;justify-content:center;}
+  .modal-overlay.open{display:flex;}
+  .modal{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);padding:1.5rem;width:100%;max-width:440px;box-shadow:0 8px 32px rgba(0,0,0,.12);}
+  .modal-title{font-size:16px;font-weight:600;margin-bottom:1.25rem;}
+  .modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:1.25rem;}
+  .un{font-weight:500;}.ue{font-size:12px;color:var(--text-faint);}
+  .login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--bg);}
+  .login-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:2.5rem;width:100%;max-width:380px;text-align:center;}
+  .login-card h1{font-size:20px;font-weight:600;margin-bottom:.5rem;}
+  .login-card p{font-size:13px;color:var(--text-muted);margin-bottom:2rem;}
+  .ms-btn{display:inline-flex;align-items:center;gap:10px;padding:10px 20px;background:#0078d4;color:#fff;border:none;border-radius:var(--radius-sm);font-size:14px;font-weight:500;cursor:pointer;width:100%;justify-content:center;}
+  .ms-btn:hover{background:#106ebe;}
+  @media(max-width:700px){.sidebar{display:none;}.main{margin-left:0;padding:1rem;}}
 </style>
 </head>
 <body>
-<div class="app">
 
-  <!-- Sidebar -->
+<div class="login-screen" id="login-screen">
+  <div class="login-card">
+    <h1>AITRICS Admin</h1>
+    <p>Microsoft 계정으로 로그인해서<br>SaaS 라이선스 대시보드를 사용하세요</p>
+    <button class="ms-btn" onclick="msalLogin()">
+      <svg width="20" height="20" viewBox="0 0 21 21" fill="none">
+        <rect x="1" y="1" width="9" height="9" fill="#f25022"/>
+        <rect x="11" y="1" width="9" height="9" fill="#7fba00"/>
+        <rect x="1" y="11" width="9" height="9" fill="#00a4ef"/>
+        <rect x="11" y="11" width="9" height="9" fill="#ffb900"/>
+      </svg>
+      Microsoft 계정으로 로그인
+    </button>
+    <p style="margin-top:1.5rem;font-size:11px;color:var(--text-faint);">AITRICS 조직 계정만 접근 가능해요</p>
+    <div id="login-err" style="margin-top:1rem;font-size:12px;color:var(--red);display:none;"></div>
+  </div>
+</div>
+
+<div class="app" id="dashboard" style="display:none;">
   <aside class="sidebar">
     <div class="logo">AITRICS <span>Admin</span></div>
-
     <div class="nav-section">메뉴</div>
     <button class="nav-item active" onclick="goto('overview')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
-      전체 현황
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>전체 현황
     </button>
     <button class="nav-item" onclick="goto('ms365')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>
-      MS365
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>MS365
     </button>
     <button class="nav-item" onclick="goto('adobe')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3h8l9 18H3V3z"/><path d="M21 3h-8L4 21"/></svg>
-      Adobe
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3h8l9 18H3V3z"/><path d="M21 3h-8L4 21"/></svg>Adobe
     </button>
     <button class="nav-item" onclick="goto('hancom')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="12" y2="17"/></svg>
-      한컴독스
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="12" y2="17"/></svg>한컴독스
     </button>
-
-    <div class="nav-section">설정</div>
-    <button class="nav-item" onclick="goto('settings')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
-      연동 설정
+    <div class="nav-section">계정</div>
+    <button class="nav-item" onclick="msalLogout()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>로그아웃
     </button>
-
-    <div class="conn-badge" style="margin-top: 1.5rem;">
-      <div id="sidebar-conn" style="color: var(--text-muted); font-size: 12px;">
-        <span class="dot dot-amber"></span> MS365 미연결
-      </div>
+    <div class="conn-info" style="margin-top:1.5rem;">
+      <div id="sidebar-user"><span class="dot dot-a"></span>로그인 필요</div>
     </div>
   </aside>
 
-  <!-- Main -->
   <main class="main">
-
-    <!-- 전체 현황 -->
     <div class="page active" id="page-overview">
       <div class="page-header">
         <div class="page-title">전체 현황</div>
         <div class="page-sub">모든 SaaS 라이선스를 한눈에 확인하세요</div>
       </div>
-
       <div class="stat-grid">
-        <div class="stat-card">
-          <div class="stat-label">MS365 활성 사용자</div>
-          <div class="stat-val" id="ov-ms365">—</div>
-          <div class="stat-detail" id="ov-ms365-sub">연결 후 표시</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Adobe 활성 라이선스</div>
-          <div class="stat-val" id="ov-adobe">0</div>
-          <div class="stat-detail">수동 관리</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">한컴독스 활성 라이선스</div>
-          <div class="stat-val" id="ov-hancom">0</div>
-          <div class="stat-detail">수동 관리</div>
-        </div>
-        <div class="stat-card warn">
-          <div class="stat-label">미사용 의심 계정 (30일+)</div>
-          <div class="stat-val" id="ov-unused">—</div>
-          <div class="stat-detail">MS365 기준</div>
-        </div>
-        <div class="stat-card warn">
-          <div class="stat-label">만료 임박 (30일 이내)</div>
-          <div class="stat-val" id="ov-expiry">0</div>
-          <div class="stat-detail">한컴독스 기준</div>
-        </div>
+        <div class="stat-card"><div class="stat-label">MS365 활성 사용자</div><div class="stat-val" id="ov-ms">—</div><div class="stat-detail" id="ov-ms-sub">로그인 후 표시</div></div>
+        <div class="stat-card"><div class="stat-label">Adobe 활성 라이선스</div><div class="stat-val" id="ov-ad">0</div><div class="stat-detail">수동 관리</div></div>
+        <div class="stat-card"><div class="stat-label">한컴독스 활성 라이선스</div><div class="stat-val" id="ov-hc">0</div><div class="stat-detail">수동 관리</div></div>
+        <div class="stat-card warn"><div class="stat-label">미사용 의심 (30일+)</div><div class="stat-val" id="ov-un">—</div><div class="stat-detail">MS365 기준</div></div>
+        <div class="stat-card warn"><div class="stat-label">만료 임박 (30일 이내)</div><div class="stat-val" id="ov-ex">0</div><div class="stat-detail">한컴독스 기준</div></div>
       </div>
-
       <div class="panel">
-        <div class="panel-head">
-          <span class="panel-title">미사용 의심 계정 — MS365</span>
-          <button class="btn btn-sm" onclick="refreshMS365()">새로고침</button>
-        </div>
-        <div class="panel-body">
-          <div id="unused-list">
-            <div class="alert alert-info">MS365를 연결하면 30일 이상 미접속 계정을 자동으로 표시해요.</div>
-          </div>
-        </div>
+        <div class="panel-head"><span class="panel-title">미사용 의심 계정 — MS365</span><button class="btn btn-s" onclick="refreshMS365()">새로고침</button></div>
+        <div class="panel-body" id="unused-list"><div class="alert ai">MS365 탭에서 새로고침하면 여기에 표시돼요.</div></div>
       </div>
-
       <div class="panel">
         <div class="panel-head"><span class="panel-title">만료 임박 — 한컴독스</span></div>
-        <div class="panel-body" id="expiry-list">
-          <div class="alert alert-info">한컴독스 탭에서 만료일을 입력하면 여기에 표시돼요.</div>
-        </div>
+        <div class="panel-body" id="expiry-list"><div class="alert ai">한컴독스 탭에서 만료일을 입력하면 여기에 표시돼요.</div></div>
       </div>
     </div>
 
-    <!-- MS365 -->
     <div class="page" id="page-ms365">
       <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;">
-        <div>
-          <div class="page-title">MS365</div>
-          <div class="page-sub">Graph API 실시간 연동 · 라이선스 부여 및 제거</div>
-        </div>
-        <div class="btn-row">
-          <button class="btn" onclick="refreshMS365()">↻ 새로고침</button>
-        </div>
+        <div><div class="page-title">MS365</div><div class="page-sub">Graph API 실시간 연동 · 라이선스 부여 및 제거</div></div>
+        <button class="btn" onclick="refreshMS365()">↻ 새로고침</button>
       </div>
-
       <div id="ms365-alert"></div>
-
       <div class="panel">
-        <div class="panel-head">
-          <span class="panel-title">사용자 목록</span>
-          <span id="ms365-badge" class="badge badge-gray">미연결</span>
-        </div>
+        <div class="panel-head"><span class="panel-title">사용자 목록</span><span id="ms365-badge" class="badge bgr">미연결</span></div>
         <div class="panel-body">
           <div class="toolbar">
             <input type="text" id="ms365-search" placeholder="이름 또는 이메일 검색..." oninput="renderMS365()">
             <select id="ms365-filter" onchange="renderMS365()">
-              <option value="">전체</option>
-              <option value="active">활성</option>
-              <option value="inactive">비활성</option>
-              <option value="warn">미사용 의심</option>
+              <option value="">전체</option><option value="active">활성</option>
+              <option value="inactive">비활성</option><option value="warn">미사용 의심</option>
               <option value="nolicense">라이선스 없음</option>
             </select>
           </div>
           <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>이름 / 이메일</th>
-                  <th>라이선스</th>
-                  <th>상태</th>
-                  <th>마지막 로그인</th>
-                  <th>작업</th>
-                </tr>
-              </thead>
-              <tbody id="ms365-tbody">
-                <tr class="empty-row"><td colspan="5">설정 탭에서 MS365를 연결해주세요</td></tr>
-              </tbody>
-            </table>
+            <table><thead><tr><th>이름 / 이메일</th><th>라이선스</th><th>상태</th><th>마지막 로그인</th><th>작업</th></tr></thead>
+            <tbody id="ms365-tbody"><tr class="erow"><td colspan="5">새로고침 버튼을 눌러주세요</td></tr></tbody></table>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Adobe -->
     <div class="page" id="page-adobe">
       <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;">
-        <div>
-          <div class="page-title">Adobe Creative Cloud</div>
-          <div class="page-sub">수동 관리 · 라이선스 내역 기록</div>
-        </div>
-        <button class="btn btn-primary" onclick="openAddModal('adobe')">+ 사용자 추가</button>
+        <div><div class="page-title">Adobe Creative Cloud</div><div class="page-sub">수동 관리 · 라이선스 내역 기록</div></div>
+        <button class="btn btn-p" onclick="openModal('adobe')">+ 사용자 추가</button>
       </div>
-      <div class="panel">
-        <div class="panel-body">
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>이름 / 이메일</th><th>플랜</th><th>상태</th><th>추가일</th><th>메모</th><th>작업</th></tr>
-              </thead>
-              <tbody id="adobe-tbody">
-                <tr class="empty-row"><td colspan="6">+ 버튼으로 사용자를 추가하세요</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+      <div class="panel"><div class="panel-body"><div class="table-wrap">
+        <table><thead><tr><th>이름 / 이메일</th><th>플랜</th><th>상태</th><th>추가일</th><th>메모</th><th>작업</th></tr></thead>
+        <tbody id="adobe-tbody"><tr class="erow"><td colspan="6">+ 버튼으로 사용자를 추가하세요</td></tr></tbody></table>
+      </div></div></div>
     </div>
 
-    <!-- 한컴독스 -->
     <div class="page" id="page-hancom">
       <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;">
-        <div>
-          <div class="page-title">한컴독스</div>
-          <div class="page-sub">수동 관리 · 만료일 알림</div>
-        </div>
-        <button class="btn btn-primary" onclick="openAddModal('hancom')">+ 사용자 추가</button>
+        <div><div class="page-title">한컴독스</div><div class="page-sub">수동 관리 · 만료일 알림</div></div>
+        <button class="btn btn-p" onclick="openModal('hancom')">+ 사용자 추가</button>
       </div>
-      <div class="panel">
-        <div class="panel-body">
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>이름 / 이메일</th><th>상태</th><th>만료일</th><th>D-day</th><th>메모</th><th>작업</th></tr>
-              </thead>
-              <tbody id="hancom-tbody">
-                <tr class="empty-row"><td colspan="6">+ 버튼으로 사용자를 추가하세요</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+      <div class="panel"><div class="panel-body"><div class="table-wrap">
+        <table><thead><tr><th>이름 / 이메일</th><th>상태</th><th>만료일</th><th>D-day</th><th>메모</th><th>작업</th></tr></thead>
+        <tbody id="hancom-tbody"><tr class="erow"><td colspan="6">+ 버튼으로 사용자를 추가하세요</td></tr></tbody></table>
+      </div></div></div>
     </div>
-
-    <!-- 설정 -->
-    <div class="page" id="page-settings">
-      <div class="page-header">
-        <div class="page-title">연동 설정</div>
-        <div class="page-sub">MS365 Graph API 연결 정보를 입력하세요. 이 값은 이 브라우저에만 저장되며 외부로 전송되지 않아요.</div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head"><span class="panel-title">MS365 Graph API</span></div>
-        <div class="panel-body">
-          <div class="alert alert-warn" style="margin-bottom:1.25rem;">
-            ⚠ 클라이언트 시크릿은 민감한 값이에요. 이 페이지 URL을 타인과 공유하지 마세요. 값은 브라우저 세션에만 유지되고 탭을 닫으면 사라져요.
-          </div>
-          <div class="form-grid">
-            <div class="form-group">
-              <label class="form-label">테넌트 ID</label>
-              <input class="form-input" type="text" id="cfg-tenant" placeholder="7ec8c80d-428c-4fe7-96eb-cc077b4a337b">
-            </div>
-            <div class="form-group">
-              <label class="form-label">클라이언트 ID</label>
-              <input class="form-input" type="text" id="cfg-client" placeholder="2bea8073-deff-4a48-b10e-e0712c032792">
-            </div>
-          </div>
-          <div class="form-group">
-            <label class="form-label">클라이언트 시크릿 <span style="color:var(--red);font-weight:400;">새로 발급받은 값</span></label>
-            <input class="form-input" type="password" id="cfg-secret" placeholder="새로 발급받은 시크릿 값 입력">
-            <div class="form-hint">Azure Portal → 앱 등록 → 인증서 및 비밀 → 새 클라이언트 암호에서 발급하세요</div>
-          </div>
-          <div class="form-group">
-            <label class="form-label">미사용 계정 기준 (일)</label>
-            <input class="form-input" type="number" id="cfg-days" value="30" style="width:120px;">
-            <div class="form-hint">이 일수 이상 미접속 시 미사용 의심으로 표시해요</div>
-          </div>
-          <div class="btn-row">
-            <button class="btn btn-primary" onclick="saveAndConnect()">저장 및 연결 테스트</button>
-            <button class="btn" onclick="clearCreds()">연결 정보 초기화</button>
-          </div>
-          <div id="conn-result" style="margin-top:1rem;font-size:13px;"></div>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head"><span class="panel-title">데이터 관리</span></div>
-        <div class="panel-body">
-          <p style="font-size:13px;color:var(--text-muted);margin-bottom:1rem;">Adobe / 한컴독스 데이터는 이 브라우저의 localStorage에 저장돼요.</p>
-          <div class="btn-row">
-            <button class="btn" onclick="exportData()">데이터 내보내기 (JSON)</button>
-            <button class="btn" onclick="importData()">데이터 불러오기 (JSON)</button>
-            <button class="btn btn-danger" onclick="clearAllData()">전체 데이터 초기화</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
   </main>
 </div>
 
-<!-- Add Modal -->
 <div class="modal-overlay" id="add-modal">
   <div class="modal">
     <div class="modal-title" id="modal-title">사용자 추가</div>
     <div id="modal-body"></div>
     <div class="modal-footer">
       <button class="btn" onclick="closeModal()">취소</button>
-      <button class="btn btn-primary" onclick="submitModal()">추가</button>
-    </div>
-  </div>
-</div>
-
-<!-- License Modal (MS365) -->
-<div class="modal-overlay" id="lic-modal">
-  <div class="modal">
-    <div class="modal-title" id="lic-modal-title">라이선스 관리</div>
-    <div id="lic-modal-body"></div>
-    <div class="modal-footer">
-      <button class="btn" onclick="closeLicModal()">닫기</button>
+      <button class="btn btn-p" onclick="submitModal()">추가</button>
     </div>
   </div>
 </div>
 
 <script>
-// ── State ──
-let cfg = { tenant: '', client: '', secret: '', days: 30 };
-let ms365Users = [];
-let adobeUsers = JSON.parse(localStorage.getItem('aitrics_adobe') || '[]');
-let hancomUsers = JSON.parse(localStorage.getItem('aitrics_hancom') || '[]');
-let ms365SkuMap = {};
-let modalTarget = '';
+const TENANT='7ec8c80d-428c-4fe7-96eb-cc077b4a337b';
+const CLIENT='2bea8073-deff-4a48-b10e-e0712c032792';
+const REDIRECT='https://jackkim-arch.github.io/saas-dashboard/';
+const SCOPES=['User.Read','User.Read.All','Directory.Read.All','AuditLog.Read.All','LicenseAssignment.ReadWrite.All'];
 
-// ── Navigation ──
-function goto(page) {
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-  document.getElementById('page-' + page).classList.add('active');
-  const idx = ['overview','ms365','adobe','hancom','settings'].indexOf(page);
-  document.querySelectorAll('.nav-item')[idx]?.classList.add('active');
-  if (page === 'adobe') renderAdobe();
-  if (page === 'hancom') renderHancom();
-  if (page === 'overview') renderOverview();
+const msalCfg={auth:{clientId:CLIENT,authority:`https://login.microsoftonline.com/${TENANT}`,redirectUri:REDIRECT},cache:{cacheLocation:'sessionStorage'}};
+const msalApp=new msal.PublicClientApplication(msalCfg);
+
+let ms365Users=[],skuMap={};
+let adobeUsers=JSON.parse(localStorage.getItem('aitrics_adobe')||'[]');
+let hancomUsers=JSON.parse(localStorage.getItem('aitrics_hancom')||'[]');
+let modalTarget='';
+
+async function initApp(){
+  await msalApp.initialize();
+  const res=await msalApp.handleRedirectPromise();
+  if(res){showDash(res.account);}
+  else{
+    const accs=msalApp.getAllAccounts();
+    if(accs.length){
+      try{await msalApp.acquireTokenSilent({scopes:SCOPES,account:accs[0]});showDash(accs[0]);}
+      catch{showLogin();}
+    }else{showLogin();}
+  }
 }
 
-// ── MS365 ──
-async function getToken() {
-  const url = `https://login.microsoftonline.com/${cfg.tenant}/oauth2/v2.0/token`;
-  const body = new URLSearchParams({
-    grant_type: 'client_credentials',
-    client_id: cfg.client,
-    client_secret: cfg.secret,
-    scope: 'https://graph.microsoft.com/.default'
-  });
-  const r = await fetch(url, { method: 'POST', body });
-  const d = await r.json();
-  if (!d.access_token) throw new Error(d.error_description || '토큰 발급 실패');
-  return d.access_token;
+function showLogin(){document.getElementById('login-screen').style.display='flex';document.getElementById('dashboard').style.display='none';}
+function showDash(acc){
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('dashboard').style.display='flex';
+  document.getElementById('sidebar-user').innerHTML=`<span class="dot dot-g"></span>${acc.name||acc.username}`;
+  updateStats();
+}
+async function msalLogin(){
+  try{await msalApp.loginRedirect({scopes:SCOPES});}
+  catch(e){const el=document.getElementById('login-err');el.textContent='로그인 실패: '+e.message;el.style.display='block';}
+}
+function msalLogout(){msalApp.logoutRedirect();}
+
+async function getToken(){
+  const accs=msalApp.getAllAccounts();
+  if(!accs.length)throw new Error('로그인이 필요해요');
+  try{const r=await msalApp.acquireTokenSilent({scopes:SCOPES,account:accs[0]});return r.accessToken;}
+  catch{const r=await msalApp.acquireTokenPopup({scopes:SCOPES});return r.accessToken;}
 }
 
-async function fetchGraph(token, path) {
-  const r = await fetch('https://graph.microsoft.com/v1.0' + path, {
-    headers: { Authorization: 'Bearer ' + token }
-  });
+async function gGet(path){
+  const t=await getToken();
+  const r=await fetch('https://graph.microsoft.com/v1.0'+path,{headers:{Authorization:'Bearer '+t}});
+  if(!r.ok)throw new Error((await r.json()).error?.message||r.statusText);
+  return r.json();
+}
+async function gPost(path,body){
+  const t=await getToken();
+  const r=await fetch('https://graph.microsoft.com/v1.0'+path,{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error((await r.json()).error?.message||r.statusText);
   return r.json();
 }
 
-async function refreshMS365() {
-  if (!cfg.secret) { goto('settings'); return; }
-  setAlert('ms365-alert', 'info', '데이터를 불러오는 중...');
-  try {
-    const token = await getToken();
-    // Fetch SKUs
-    const skuData = await fetchGraph(token, '/subscribedSkus');
-    (skuData.value || []).forEach(s => { ms365SkuMap[s.skuId] = s.skuPartNumber; });
-
-    // Fetch users
-    const fields = 'id,displayName,userPrincipalName,assignedLicenses,signInActivity,accountEnabled,department,jobTitle';
-    let url = `/users?$select=${fields}&$top=999`;
-    let all = [];
-    while (url) {
-      const d = await fetchGraph(token, url);
-      all = all.concat(d.value || []);
-      url = d['@odata.nextLink'] ? d['@odata.nextLink'].replace('https://graph.microsoft.com/v1.0', '') : null;
-    }
-    ms365Users = all;
-    document.getElementById('ms365-badge').className = 'badge badge-green';
-    document.getElementById('ms365-badge').textContent = 'MS365 실시간 연결됨';
-    document.getElementById('sidebar-conn').innerHTML = '<span class="dot dot-green"></span> MS365 연결됨';
-    setAlert('ms365-alert', '', '');
-    renderMS365();
-    renderOverview();
-  } catch (e) {
-    setAlert('ms365-alert', 'danger', '연결 실패: ' + e.message);
-    document.getElementById('sidebar-conn').innerHTML = '<span class="dot dot-red"></span> 연결 실패';
-  }
+async function refreshMS365(){
+  setAlert('ms365-alert','info','데이터를 불러오는 중...');
+  try{
+    const skus=await gGet('/subscribedSkus');
+    (skus.value||[]).forEach(s=>{skuMap[s.skuId]=s.skuPartNumber;});
+    const fields='id,displayName,userPrincipalName,assignedLicenses,signInActivity,accountEnabled';
+    let url=`/users?$select=${fields}&$top=999`,all=[];
+    while(url){const d=await gGet(url);all=all.concat(d.value||[]);url=d['@odata.nextLink']?d['@odata.nextLink'].replace('https://graph.microsoft.com/v1.0',''):null;}
+    ms365Users=all;
+    document.getElementById('ms365-badge').className='badge bg';
+    document.getElementById('ms365-badge').textContent='실시간 연결됨';
+    document.getElementById('sidebar-user').innerHTML=`<span class="dot dot-g"></span>${msalApp.getAllAccounts()[0]?.name||'연결됨'}`;
+    setAlert('ms365-alert','','');
+    renderMS365();renderOverview();
+  }catch(e){setAlert('ms365-alert','danger','불러오기 실패: '+e.message);}
 }
 
-function daysSince(dateStr) {
-  if (!dateStr) return 9999;
-  return Math.floor((Date.now() - new Date(dateStr).getTime()) / 86400000);
-}
+function dS(d){if(!d)return 9999;return Math.floor((Date.now()-new Date(d).getTime())/86400000);}
+function dU(d){if(!d)return null;return Math.ceil((new Date(d).getTime()-Date.now())/86400000);}
 
-function renderMS365() {
-  const q = (document.getElementById('ms365-search')?.value || '').toLowerCase();
-  const f = document.getElementById('ms365-filter')?.value || '';
-  const threshold = cfg.days || 30;
-
-  let users = ms365Users.filter(u => {
-    const matchQ = !q || (u.displayName || '').toLowerCase().includes(q) || (u.userPrincipalName || '').toLowerCase().includes(q);
-    const days = daysSince(u.signInActivity?.lastSignInDateTime);
-    const hasLic = (u.assignedLicenses || []).length > 0;
-    const matchF = !f ||
-      (f === 'active' && u.accountEnabled && days <= threshold) ||
-      (f === 'inactive' && !u.accountEnabled) ||
-      (f === 'warn' && u.accountEnabled && days > threshold) ||
-      (f === 'nolicense' && !hasLic);
-    return matchQ && matchF;
+function renderMS365(){
+  const q=(document.getElementById('ms365-search')?.value||'').toLowerCase();
+  const f=document.getElementById('ms365-filter')?.value||'';
+  let users=ms365Users.filter(u=>{
+    const mq=!q||(u.displayName||'').toLowerCase().includes(q)||(u.userPrincipalName||'').toLowerCase().includes(q);
+    const d=dS(u.signInActivity?.lastSignInDateTime),h=(u.assignedLicenses||[]).length>0;
+    const mf=!f||(f==='active'&&u.accountEnabled&&d<=30)||(f==='inactive'&&!u.accountEnabled)||(f==='warn'&&u.accountEnabled&&d>30)||(f==='nolicense'&&!h);
+    return mq&&mf;
   });
-
-  const tbody = document.getElementById('ms365-tbody');
-  if (!users.length) {
-    tbody.innerHTML = '<tr class="empty-row"><td colspan="5">검색 결과 없음</td></tr>';
-    return;
-  }
-  tbody.innerHTML = users.map(u => {
-    const days = daysSince(u.signInActivity?.lastSignInDateTime);
-    const hasLic = (u.assignedLicenses || []).length > 0;
-    const licNames = (u.assignedLicenses || []).map(l => ms365SkuMap[l.skuId] || l.skuId).join(', ') || '없음';
-    const isWarn = u.accountEnabled && days > threshold;
-    const statusBadge = !u.accountEnabled
-      ? '<span class="badge badge-red">비활성</span>'
-      : isWarn ? '<span class="badge badge-amber">미사용 의심</span>'
-      : '<span class="badge badge-green">활성</span>';
-    const daysStr = days === 9999
-      ? '<span class="days-na">기록 없음</span>'
-      : `<span class="${days > threshold ? 'days-warn' : 'days-ok'}">${days}일 전</span>`;
-    return `<tr${isWarn ? ' class="warn-row"' : ''}>
-      <td>
-        <div class="user-name">${u.displayName || '-'}</div>
-        <div class="user-email">${u.userPrincipalName}</div>
-      </td>
-      <td style="font-size:12px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${licNames}">${licNames}</td>
-      <td>${statusBadge}</td>
-      <td>${daysStr}</td>
-      <td>
-        <div class="btn-row">
-          ${hasLic ? `<button class="btn btn-sm btn-danger" onclick="removeLicense('${u.id}','${escHtml(u.displayName)}','${escHtml(JSON.stringify(u.assignedLicenses))}')">라이선스 제거</button>` : ''}
-          ${!hasLic ? `<button class="btn btn-sm" onclick="assignLicense('${u.id}','${escHtml(u.displayName)}')">라이선스 부여</button>` : ''}
-        </div>
-      </td>
+  const tb=document.getElementById('ms365-tbody');
+  if(!users.length){tb.innerHTML='<tr class="erow"><td colspan="5">검색 결과 없음</td></tr>';return;}
+  tb.innerHTML=users.map(u=>{
+    const d=dS(u.signInActivity?.lastSignInDateTime),h=(u.assignedLicenses||[]).length>0;
+    const ln=(u.assignedLicenses||[]).map(l=>skuMap[l.skuId]||l.skuId).join(', ')||'없음';
+    const iw=u.accountEnabled&&d>30;
+    const sb=!u.accountEnabled?'<span class="badge br">비활성</span>':iw?'<span class="badge ba">미사용 의심</span>':'<span class="badge bg">활성</span>';
+    const ds=d===9999?'<span style="color:var(--text-faint)">기록 없음</span>':`<span style="color:${d>30?'var(--amber)':'var(--text-muted)'}">${d}일 전</span>`;
+    const ld=encodeURIComponent(JSON.stringify(u.assignedLicenses||[]));
+    return `<tr${iw?' class="wrow"':''}>
+      <td><div class="un">${u.displayName||'-'}</div><div class="ue">${u.userPrincipalName}</div></td>
+      <td style="font-size:12px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${ln}">${ln}</td>
+      <td>${sb}</td><td>${ds}</td>
+      <td><div class="brow">
+        ${h?`<button class="btn btn-s btn-d" onclick="removeLic('${u.id}','${u.displayName.replace(/'/g,"\\'")}','${ld}')">라이선스 제거</button>`:''}
+        ${!h?`<button class="btn btn-s" onclick="assignLic('${u.id}','${u.displayName.replace(/'/g,"\\'")}')">라이선스 부여</button>`:''}
+      </div></td>
     </tr>`;
   }).join('');
 }
 
-function escHtml(s) {
-  return String(s).replace(/'/g, "&#39;").replace(/"/g, "&quot;");
+async function removeLic(uid,name,ld){
+  const lics=JSON.parse(decodeURIComponent(ld));
+  if(!confirm(`${name}의 라이선스를 모두 제거할까요?`))return;
+  try{await gPost(`/users/${uid}/assignLicense`,{addLicenses:[],removeLicenses:lics.map(l=>l.skuId)});alert(`${name}의 라이선스를 제거했어요.`);await refreshMS365();}
+  catch(e){alert('실패: '+e.message);}
+}
+async function assignLic(uid,name){
+  const ids=Object.keys(skuMap);
+  if(!ids.length){alert('먼저 새로고침해주세요.');return;}
+  const list=ids.map((id,i)=>`${i+1}. ${skuMap[id]}`).join('\n');
+  const n=prompt(`부여할 라이선스 번호:\n\n${list}`);if(!n)return;
+  const idx=parseInt(n)-1;if(isNaN(idx)||!ids[idx]){alert('잘못된 번호예요.');return;}
+  try{await gPost(`/users/${uid}/assignLicense`,{addLicenses:[{skuId:ids[idx]}],removeLicenses:[]});alert(`${name}에게 ${skuMap[ids[idx]]} 라이선스를 부여했어요.`);await refreshMS365();}
+  catch(e){alert('실패: '+e.message);}
 }
 
-async function removeLicense(userId, name, licensesJson) {
-  const licenses = JSON.parse(licensesJson.replace(/&quot;/g, '"').replace(/&#39;/g, "'"));
-  if (!confirm(`${name}의 라이선스를 모두 제거할까요?`)) return;
-  try {
-    const token = await getToken();
-    const r = await fetch(`https://graph.microsoft.com/v1.0/users/${userId}/assignLicense`, {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ addLicenses: [], removeLicenses: licenses.map(l => l.skuId) })
-    });
-    const d = await r.json();
-    if (d.error) throw new Error(d.error.message);
-    alert(`${name}의 라이선스를 제거했어요.`);
-    await refreshMS365();
-  } catch (e) {
-    alert('실패: ' + e.message);
-  }
+function renderAdobe(){
+  const tb=document.getElementById('adobe-tbody');
+  if(!adobeUsers.length){tb.innerHTML='<tr class="erow"><td colspan="6">+ 버튼으로 사용자를 추가하세요</td></tr>';return;}
+  tb.innerHTML=adobeUsers.map((u,i)=>`<tr>
+    <td><div class="un">${u.name}</div><div class="ue">${u.email}</div></td>
+    <td><span class="badge bb">${u.plan}</span></td>
+    <td><span class="badge ${u.status==='active'?'bg':'br'}">${u.status==='active'?'활성':'비활성'}</span></td>
+    <td style="font-size:12px;color:var(--text-muted);">${u.addedDate||'-'}</td>
+    <td style="font-size:12px;color:var(--text-muted);">${u.note||''}</td>
+    <td><div class="brow">
+      ${u.status==='active'?`<button class="btn btn-s btn-d" onclick="deAdobe(${i})">비활성화</button>`:`<button class="btn btn-s" onclick="reAdobe(${i})">활성화</button>`}
+      <button class="btn btn-s btn-d" onclick="delAdobe(${i})">삭제</button>
+    </div></td>
+  </tr>`).join('');updateStats();
 }
+function deAdobe(i){if(!confirm(`${adobeUsers[i].name}을 비활성화할까요?`))return;adobeUsers[i].status='inactive';svAdobe();renderAdobe();}
+function reAdobe(i){adobeUsers[i].status='active';svAdobe();renderAdobe();}
+function delAdobe(i){if(!confirm(`${adobeUsers[i].name}을 삭제할까요?`))return;adobeUsers.splice(i,1);svAdobe();renderAdobe();}
+function svAdobe(){localStorage.setItem('aitrics_adobe',JSON.stringify(adobeUsers));}
 
-async function assignLicense(userId, name) {
-  const skuIds = Object.keys(ms365SkuMap);
-  if (!skuIds.length) { alert('먼저 새로고침해서 SKU 목록을 불러와주세요.'); return; }
-  const list = skuIds.map((id, i) => `${i + 1}. ${ms365SkuMap[id]} (${id})`).join('\n');
-  const num = prompt(`부여할 라이선스 번호를 입력하세요:\n\n${list}`);
-  if (!num) return;
-  const idx = parseInt(num) - 1;
-  if (isNaN(idx) || !skuIds[idx]) { alert('잘못된 번호예요.'); return; }
-  const skuId = skuIds[idx];
-  try {
-    const token = await getToken();
-    const r = await fetch(`https://graph.microsoft.com/v1.0/users/${userId}/assignLicense`, {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ addLicenses: [{ skuId }], removeLicenses: [] })
-    });
-    const d = await r.json();
-    if (d.error) throw new Error(d.error.message);
-    alert(`${name}에게 ${ms365SkuMap[skuId]} 라이선스를 부여했어요.`);
-    await refreshMS365();
-  } catch (e) {
-    alert('실패: ' + e.message);
-  }
-}
-
-// ── Adobe ──
-function renderAdobe() {
-  const tbody = document.getElementById('adobe-tbody');
-  if (!adobeUsers.length) {
-    tbody.innerHTML = '<tr class="empty-row"><td colspan="6">+ 버튼으로 사용자를 추가하세요</td></tr>';
-    return;
-  }
-  tbody.innerHTML = adobeUsers.map((u, i) => `<tr>
-    <td>
-      <div class="user-name">${u.name}</div>
-      <div class="user-email">${u.email}</div>
-    </td>
-    <td><span class="badge badge-blue">${u.plan}</span></td>
-    <td><span class="badge ${u.status === 'active' ? 'badge-green' : 'badge-red'}">${u.status === 'active' ? '활성' : '비활성'}</span></td>
-    <td style="font-size:12px;color:var(--text-muted);">${u.addedDate || '-'}</td>
-    <td style="font-size:12px;color:var(--text-muted);">${u.note || ''}</td>
-    <td>
-      <div class="btn-row">
-        ${u.status === 'active' ? `<button class="btn btn-sm btn-danger" onclick="removeAdobe(${i})">비활성화</button>` : `<button class="btn btn-sm" onclick="reactivateAdobe(${i})">활성화</button>`}
-        <button class="btn btn-sm btn-danger" onclick="deleteAdobe(${i})">삭제</button>
-      </div>
-    </td>
-  </tr>`).join('');
-  updateOverviewStats();
-}
-
-function removeAdobe(i) {
-  if (!confirm(`${adobeUsers[i].name}을 비활성화할까요?`)) return;
-  adobeUsers[i].status = 'inactive';
-  saveAdobe();
-  renderAdobe();
-}
-function reactivateAdobe(i) {
-  adobeUsers[i].status = 'active';
-  saveAdobe();
-  renderAdobe();
-}
-function deleteAdobe(i) {
-  if (!confirm(`${adobeUsers[i].name}을 목록에서 삭제할까요?`)) return;
-  adobeUsers.splice(i, 1);
-  saveAdobe();
-  renderAdobe();
-}
-function saveAdobe() {
-  localStorage.setItem('aitrics_adobe', JSON.stringify(adobeUsers));
-}
-
-// ── Hancom ──
-function daysUntil(dateStr) {
-  if (!dateStr) return null;
-  return Math.ceil((new Date(dateStr).getTime() - Date.now()) / 86400000);
-}
-
-function renderHancom() {
-  const tbody = document.getElementById('hancom-tbody');
-  if (!hancomUsers.length) {
-    tbody.innerHTML = '<tr class="empty-row"><td colspan="6">+ 버튼으로 사용자를 추가하세요</td></tr>';
-    return;
-  }
-  tbody.innerHTML = hancomUsers.map((u, i) => {
-    const d = daysUntil(u.expiry);
-    const dStr = d === null ? '<span style="color:var(--text-faint)">미설정</span>'
-      : d < 0 ? '<span class="badge badge-red">만료됨</span>'
-      : d < 30 ? `<span class="badge badge-amber">D-${d}</span>`
-      : `<span style="color:var(--text-muted)">D-${d}</span>`;
-    return `<tr${d !== null && d < 30 ? ' class="warn-row"' : ''}>
-      <td>
-        <div class="user-name">${u.name}</div>
-        <div class="user-email">${u.email}</div>
-      </td>
-      <td><span class="badge ${u.status === 'active' ? 'badge-green' : 'badge-red'}">${u.status === 'active' ? '활성' : '비활성'}</span></td>
-      <td style="font-size:12px;">${u.expiry || '-'}</td>
-      <td>${dStr}</td>
-      <td style="font-size:12px;color:var(--text-muted);">${u.note || ''}</td>
-      <td>
-        <div class="btn-row">
-          ${u.status === 'active' ? `<button class="btn btn-sm btn-danger" onclick="removeHancom(${i})">비활성화</button>` : `<button class="btn btn-sm" onclick="reactivateHancom(${i})">활성화</button>`}
-          <button class="btn btn-sm btn-danger" onclick="deleteHancom(${i})">삭제</button>
-        </div>
-      </td>
+function renderHancom(){
+  const tb=document.getElementById('hancom-tbody');
+  if(!hancomUsers.length){tb.innerHTML='<tr class="erow"><td colspan="6">+ 버튼으로 사용자를 추가하세요</td></tr>';return;}
+  tb.innerHTML=hancomUsers.map((u,i)=>{
+    const d=dU(u.expiry);
+    const ds=d===null?'<span style="color:var(--text-faint)">미설정</span>':d<0?'<span class="badge br">만료됨</span>':d<30?`<span class="badge ba">D-${d}</span>`:`<span style="color:var(--text-muted)">D-${d}</span>`;
+    return `<tr${d!==null&&d<30?' class="wrow"':''}>
+      <td><div class="un">${u.name}</div><div class="ue">${u.email}</div></td>
+      <td><span class="badge ${u.status==='active'?'bg':'br'}">${u.status==='active'?'활성':'비활성'}</span></td>
+      <td style="font-size:12px;">${u.expiry||'-'}</td><td>${ds}</td>
+      <td style="font-size:12px;color:var(--text-muted);">${u.note||''}</td>
+      <td><div class="brow">
+        ${u.status==='active'?`<button class="btn btn-s btn-d" onclick="deHancom(${i})">비활성화</button>`:`<button class="btn btn-s" onclick="reHancom(${i})">활성화</button>`}
+        <button class="btn btn-s btn-d" onclick="delHancom(${i})">삭제</button>
+      </div></td>
     </tr>`;
-  }).join('');
-  updateOverviewStats();
+  }).join('');updateStats();
+}
+function deHancom(i){if(!confirm(`${hancomUsers[i].name}을 비활성화할까요?`))return;hancomUsers[i].status='inactive';svHancom();renderHancom();}
+function reHancom(i){hancomUsers[i].status='active';svHancom();renderHancom();}
+function delHancom(i){if(!confirm(`${hancomUsers[i].name}을 삭제할까요?`))return;hancomUsers.splice(i,1);svHancom();renderHancom();}
+function svHancom(){localStorage.setItem('aitrics_hancom',JSON.stringify(hancomUsers));}
+
+function renderOverview(){
+  updateStats();
+  const unused=ms365Users.filter(u=>u.accountEnabled&&dS(u.signInActivity?.lastSignInDateTime)>30);
+  const ul=document.getElementById('unused-list');
+  if(!ms365Users.length){ul.innerHTML='<div class="alert ai">MS365 탭에서 새로고침하면 여기에 표시돼요.</div>';}
+  else if(!unused.length){ul.innerHTML='<div class="alert as">미사용 의심 계정이 없어요.</div>';}
+  else{ul.innerHTML=`<div class="table-wrap"><table><thead><tr><th>이름</th><th>이메일</th><th>마지막 로그인</th><th>경과일</th></tr></thead><tbody>${unused.map(u=>{const d=dS(u.signInActivity?.lastSignInDateTime);return`<tr><td><div class="un">${u.displayName}</div></td><td style="font-size:12px;color:var(--text-faint);">${u.userPrincipalName}</td><td style="font-size:12px;">${u.signInActivity?.lastSignInDateTime?new Date(u.signInActivity.lastSignInDateTime).toLocaleDateString('ko-KR'):'기록 없음'}</td><td><span class="badge ba">${d===9999?'기록 없음':d+'일'}</span></td></tr>`;}).join('')}</tbody></table></div>`;}
+  const exp=hancomUsers.filter(u=>{const d=dU(u.expiry);return u.status==='active'&&d!==null&&d<30;});
+  const el=document.getElementById('expiry-list');
+  if(!exp.length){el.innerHTML='<div class="alert ai">만료 임박 계정이 없어요.</div>';}
+  else{el.innerHTML=`<div class="table-wrap"><table><thead><tr><th>이름</th><th>이메일</th><th>만료일</th><th>남은 일수</th></tr></thead><tbody>${exp.map(u=>{const d=dU(u.expiry);return`<tr class="wrow"><td><div class="un">${u.name}</div></td><td style="font-size:12px;color:var(--text-faint);">${u.email}</td><td style="font-size:12px;">${u.expiry}</td><td><span class="badge ba">D-${d}</span></td></tr>`;}).join('')}</tbody></table></div>`;}
 }
 
-function removeHancom(i) {
-  if (!confirm(`${hancomUsers[i].name}을 비활성화할까요?`)) return;
-  hancomUsers[i].status = 'inactive';
-  saveHancom();
-  renderHancom();
-}
-function reactivateHancom(i) {
-  hancomUsers[i].status = 'active';
-  saveHancom();
-  renderHancom();
-}
-function deleteHancom(i) {
-  if (!confirm(`${hancomUsers[i].name}을 목록에서 삭제할까요?`)) return;
-  hancomUsers.splice(i, 1);
-  saveHancom();
-  renderHancom();
-}
-function saveHancom() {
-  localStorage.setItem('aitrics_hancom', JSON.stringify(hancomUsers));
+function updateStats(){
+  const ma=ms365Users.filter(u=>u.accountEnabled).length;
+  const mu=ms365Users.filter(u=>u.accountEnabled&&dS(u.signInActivity?.lastSignInDateTime)>30).length;
+  document.getElementById('ov-ms').textContent=ms365Users.length?ma:'—';
+  document.getElementById('ov-ms-sub').textContent=ms365Users.length?`전체 ${ms365Users.length}명`:'로그인 후 표시';
+  document.getElementById('ov-un').textContent=ms365Users.length?mu:'—';
+  document.getElementById('ov-ad').textContent=adobeUsers.filter(u=>u.status==='active').length;
+  document.getElementById('ov-hc').textContent=hancomUsers.filter(u=>u.status==='active').length;
+  document.getElementById('ov-ex').textContent=hancomUsers.filter(u=>{const d=dU(u.expiry);return u.status==='active'&&d!==null&&d<30;}).length;
 }
 
-// ── Overview ──
-function renderOverview() {
-  updateOverviewStats();
-
-  // Unused MS365
-  const threshold = cfg.days || 30;
-  const unusedList = document.getElementById('unused-list');
-  const unused = ms365Users.filter(u => u.accountEnabled && daysSince(u.signInActivity?.lastSignInDateTime) > threshold);
-  if (!ms365Users.length) {
-    unusedList.innerHTML = '<div class="alert alert-info">MS365를 연결하면 30일 이상 미접속 계정을 자동으로 표시해요.</div>';
-  } else if (!unused.length) {
-    unusedList.innerHTML = '<div class="alert" style="background:var(--green-bg);color:var(--green);border:1px solid #9fe1cb;">미사용 의심 계정이 없어요.</div>';
-  } else {
-    unusedList.innerHTML = `<div class="table-wrap"><table><thead><tr><th>이름</th><th>이메일</th><th>마지막 로그인</th><th>경과일</th></tr></thead><tbody>
-      ${unused.map(u => {
-        const d = daysSince(u.signInActivity?.lastSignInDateTime);
-        return `<tr><td><div class="user-name">${u.displayName}</div></td><td style="font-size:12px;color:var(--text-faint);">${u.userPrincipalName}</td><td style="font-size:12px;">${u.signInActivity?.lastSignInDateTime ? new Date(u.signInActivity.lastSignInDateTime).toLocaleDateString('ko-KR') : '기록 없음'}</td><td><span class="badge badge-amber">${d === 9999 ? '기록 없음' : d + '일'}</span></td></tr>`;
-      }).join('')}
-    </tbody></table></div>`;
-  }
-
-  // Expiry Hancom
-  const expiryList = document.getElementById('expiry-list');
-  const expiring = hancomUsers.filter(u => {
-    const d = daysUntil(u.expiry);
-    return u.status === 'active' && d !== null && d < 30;
-  });
-  if (!expiring.length) {
-    expiryList.innerHTML = '<div class="alert alert-info">만료 임박 계정이 없어요.</div>';
-  } else {
-    expiryList.innerHTML = `<div class="table-wrap"><table><thead><tr><th>이름</th><th>이메일</th><th>만료일</th><th>남은 일수</th></tr></thead><tbody>
-      ${expiring.map(u => {
-        const d = daysUntil(u.expiry);
-        return `<tr class="warn-row"><td><div class="user-name">${u.name}</div></td><td style="font-size:12px;color:var(--text-faint);">${u.email}</td><td style="font-size:12px;">${u.expiry}</td><td><span class="badge badge-amber">D-${d}</span></td></tr>`;
-      }).join('')}
-    </tbody></table></div>`;
-  }
+function goto(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  const idx=['overview','ms365','adobe','hancom'].indexOf(page);
+  document.querySelectorAll('.nav-item')[idx]?.classList.add('active');
+  if(page==='adobe')renderAdobe();
+  if(page==='hancom')renderHancom();
+  if(page==='overview')renderOverview();
 }
 
-function updateOverviewStats() {
-  const threshold = cfg.days || 30;
-  const msActive = ms365Users.filter(u => u.accountEnabled).length;
-  const msUnused = ms365Users.filter(u => u.accountEnabled && daysSince(u.signInActivity?.lastSignInDateTime) > threshold).length;
-  document.getElementById('ov-ms365').textContent = ms365Users.length ? msActive : '—';
-  document.getElementById('ov-ms365-sub').textContent = ms365Users.length ? `전체 ${ms365Users.length}명` : '연결 후 표시';
-  document.getElementById('ov-unused').textContent = ms365Users.length ? msUnused : '—';
-  document.getElementById('ov-adobe').textContent = adobeUsers.filter(u => u.status === 'active').length;
-  document.getElementById('ov-hancom').textContent = hancomUsers.filter(u => u.status === 'active').length;
-  const expiring = hancomUsers.filter(u => { const d = daysUntil(u.expiry); return u.status === 'active' && d !== null && d < 30; }).length;
-  document.getElementById('ov-expiry').textContent = expiring;
+function setAlert(id,type,msg){
+  const el=document.getElementById(id);if(!el)return;
+  if(!msg){el.innerHTML='';return;}
+  const c=type==='danger'?'ad':type==='warn'?'aw':type==='success'?'as':'ai';
+  el.innerHTML=`<div class="alert ${c}">${msg}</div>`;
 }
 
-// ── Settings ──
-async function saveAndConnect() {
-  cfg.tenant = document.getElementById('cfg-tenant').value.trim();
-  cfg.client = document.getElementById('cfg-client').value.trim();
-  cfg.secret = document.getElementById('cfg-secret').value.trim();
-  cfg.days = parseInt(document.getElementById('cfg-days').value) || 30;
-  const res = document.getElementById('conn-result');
-  if (!cfg.tenant || !cfg.client || !cfg.secret) {
-    res.innerHTML = '<span style="color:var(--red);">세 값 모두 입력해주세요.</span>'; return;
-  }
-  res.innerHTML = '연결 테스트 중...';
-  try {
-    const token = await getToken();
-    res.innerHTML = '<span style="color:var(--green);">✓ 연결 성공! MS365 탭에서 새로고침하면 데이터를 볼 수 있어요.</span>';
-    document.getElementById('sidebar-conn').innerHTML = '<span class="dot dot-green"></span> MS365 연결됨';
-    // Save tenant & client (not secret) to localStorage for convenience
-    localStorage.setItem('aitrics_cfg', JSON.stringify({ tenant: cfg.tenant, client: cfg.client, days: cfg.days }));
-  } catch (e) {
-    res.innerHTML = '<span style="color:var(--red);">✗ 실패: ' + e.message + '</span>';
-  }
-}
-
-function clearCreds() {
-  if (!confirm('연결 정보를 초기화할까요?')) return;
-  cfg = { tenant: '', client: '', secret: '', days: 30 };
-  ['cfg-tenant','cfg-client','cfg-secret'].forEach(id => document.getElementById(id).value = '');
-  localStorage.removeItem('aitrics_cfg');
-  document.getElementById('conn-result').innerHTML = '초기화 완료.';
-  document.getElementById('sidebar-conn').innerHTML = '<span class="dot dot-amber"></span> MS365 미연결';
-}
-
-// ── Modal ──
-function openAddModal(target) {
-  modalTarget = target;
-  document.getElementById('modal-title').textContent = target === 'adobe' ? 'Adobe 사용자 추가' : '한컴독스 사용자 추가';
-  const body = document.getElementById('modal-body');
-  if (target === 'adobe') {
-    body.innerHTML = `
-      <div class="form-group"><label class="form-label">이름</label><input class="form-input" id="m-name" placeholder="홍길동"></div>
-      <div class="form-group"><label class="form-label">이메일</label><input class="form-input" id="m-email" type="email" placeholder="hong@aitrics.com"></div>
-      <div class="form-group"><label class="form-label">플랜</label>
-        <select class="form-input" id="m-plan">
-          <option>All Apps</option><option>Illustrator</option><option>Acrobat Pro</option><option>Photoshop</option><option>기타</option>
-        </select>
-      </div>
-      <div class="form-group"><label class="form-label">메모 (선택)</label><input class="form-input" id="m-note" placeholder=""></div>`;
-  } else {
-    body.innerHTML = `
-      <div class="form-group"><label class="form-label">이름</label><input class="form-input" id="m-name" placeholder="홍길동"></div>
-      <div class="form-group"><label class="form-label">이메일</label><input class="form-input" id="m-email" type="email" placeholder="hong@aitrics.com"></div>
-      <div class="form-group"><label class="form-label">만료일</label><input class="form-input" id="m-expiry" type="date"></div>
-      <div class="form-group"><label class="form-label">메모 (선택)</label><input class="form-input" id="m-note" placeholder=""></div>`;
-  }
+function openModal(t){
+  modalTarget=t;
+  document.getElementById('modal-title').textContent=t==='adobe'?'Adobe 사용자 추가':'한컴독스 사용자 추가';
+  const b=document.getElementById('modal-body');
+  if(t==='adobe'){b.innerHTML=`<div class="fg"><label class="fl">이름</label><input class="fi" id="m-name" placeholder="홍길동"></div><div class="fg"><label class="fl">이메일</label><input class="fi" id="m-email" type="email" placeholder="hong@aitrics.com"></div><div class="fg"><label class="fl">플랜</label><select class="fi" id="m-plan"><option>All Apps</option><option>Illustrator</option><option>Acrobat Pro</option><option>Photoshop</option><option>기타</option></select></div><div class="fg"><label class="fl">메모 (선택)</label><input class="fi" id="m-note"></div>`;}
+  else{b.innerHTML=`<div class="fg"><label class="fl">이름</label><input class="fi" id="m-name" placeholder="홍길동"></div><div class="fg"><label class="fl">이메일</label><input class="fi" id="m-email" type="email" placeholder="hong@aitrics.com"></div><div class="fg"><label class="fl">만료일</label><input class="fi" id="m-expiry" type="date"></div><div class="fg"><label class="fl">메모 (선택)</label><input class="fi" id="m-note"></div>`;}
   document.getElementById('add-modal').classList.add('open');
-  setTimeout(() => document.getElementById('m-name')?.focus(), 50);
+  setTimeout(()=>document.getElementById('m-name')?.focus(),50);
+}
+function closeModal(){document.getElementById('add-modal').classList.remove('open');}
+function submitModal(){
+  const name=document.getElementById('m-name').value.trim();
+  const email=document.getElementById('m-email').value.trim();
+  if(!name||!email){alert('이름과 이메일은 필수예요.');return;}
+  const note=document.getElementById('m-note')?.value.trim()||'';
+  const today=new Date().toISOString().slice(0,10);
+  if(modalTarget==='adobe'){adobeUsers.push({name,email,plan:document.getElementById('m-plan').value,status:'active',addedDate:today,note});svAdobe();renderAdobe();}
+  else{hancomUsers.push({name,email,expiry:document.getElementById('m-expiry').value,status:'active',addedDate:today,note});svHancom();renderHancom();}
+  closeModal();updateStats();
 }
 
-function closeModal() {
-  document.getElementById('add-modal').classList.remove('open');
-}
-
-function submitModal() {
-  const name = document.getElementById('m-name').value.trim();
-  const email = document.getElementById('m-email').value.trim();
-  if (!name || !email) { alert('이름과 이메일은 필수예요.'); return; }
-  const note = document.getElementById('m-note')?.value.trim() || '';
-  const today = new Date().toISOString().slice(0, 10);
-  if (modalTarget === 'adobe') {
-    const plan = document.getElementById('m-plan').value;
-    adobeUsers.push({ name, email, plan, status: 'active', addedDate: today, note });
-    saveAdobe();
-    renderAdobe();
-  } else {
-    const expiry = document.getElementById('m-expiry').value;
-    hancomUsers.push({ name, email, expiry, status: 'active', addedDate: today, note });
-    saveHancom();
-    renderHancom();
-  }
-  closeModal();
-  updateOverviewStats();
-}
-
-function closeLicModal() {
-  document.getElementById('lic-modal').classList.remove('open');
-}
-
-// ── Alert helper ──
-function setAlert(id, type, msg) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  if (!msg) { el.innerHTML = ''; return; }
-  const cls = type === 'danger' ? 'alert-danger' : type === 'warn' ? 'alert-warn' : 'alert-info';
-  el.innerHTML = `<div class="alert ${cls}">${msg}</div>`;
-}
-
-// ── Data Export/Import ──
-function exportData() {
-  const data = { adobe: adobeUsers, hancom: hancomUsers, exportedAt: new Date().toISOString() };
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'aitrics-saas-data.json';
-  a.click();
-}
-
-function importData() {
-  const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = '.json';
-  input.onchange = e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = ev => {
-      try {
-        const data = JSON.parse(ev.target.result);
-        if (data.adobe) { adobeUsers = data.adobe; saveAdobe(); }
-        if (data.hancom) { hancomUsers = data.hancom; saveHancom(); }
-        alert('데이터를 불러왔어요.');
-        updateOverviewStats();
-      } catch { alert('파일 형식이 올바르지 않아요.'); }
-    };
-    reader.readAsText(file);
-  };
-  input.click();
-}
-
-function clearAllData() {
-  if (!confirm('Adobe와 한컴독스 데이터를 모두 삭제할까요? 이 작업은 되돌릴 수 없어요.')) return;
-  adobeUsers = []; hancomUsers = [];
-  saveAdobe(); saveHancom();
-  renderAdobe(); renderHancom();
-  updateOverviewStats();
-  alert('초기화 완료.');
-}
-
-// ── Init ──
-const savedCfg = JSON.parse(localStorage.getItem('aitrics_cfg') || '{}');
-if (savedCfg.tenant) {
-  cfg.tenant = savedCfg.tenant;
-  cfg.client = savedCfg.client;
-  cfg.days = savedCfg.days || 30;
-  document.getElementById('cfg-tenant').value = cfg.tenant;
-  document.getElementById('cfg-client').value = cfg.client;
-  document.getElementById('cfg-days').value = cfg.days;
-}
-updateOverviewStats();
+initApp();
 </script>
 </body>
 </html>
