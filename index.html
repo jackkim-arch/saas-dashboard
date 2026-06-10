@@ -147,13 +147,10 @@
         <div class="stat-card"><div class="stat-label">MS365 활성 사용자</div><div class="stat-val" id="ov-ms">—</div><div class="stat-detail" id="ov-ms-sub">로그인 후 표시</div></div>
         <div class="stat-card"><div class="stat-label">Adobe 활성 라이선스</div><div class="stat-val" id="ov-ad">0</div><div class="stat-detail">수동 관리</div></div>
         <div class="stat-card"><div class="stat-label">한컴독스 활성 라이선스</div><div class="stat-val" id="ov-hc">0</div><div class="stat-detail">수동 관리</div></div>
-        <div class="stat-card warn"><div class="stat-label">미사용 의심 (30일+)</div><div class="stat-val" id="ov-un">—</div><div class="stat-detail">MS365 기준</div></div>
+
         <div class="stat-card warn"><div class="stat-label">만료 임박 (30일 이내)</div><div class="stat-val" id="ov-ex">0</div><div class="stat-detail">한컴독스 기준</div></div>
       </div>
-      <div class="panel">
-        <div class="panel-head"><span class="panel-title">미사용 의심 계정 — MS365</span><button class="btn btn-s" onclick="refreshMS365()">새로고침</button></div>
-        <div class="panel-body" id="unused-list"><div class="alert ai">MS365 탭에서 새로고침하면 여기에 표시돼요.</div></div>
-      </div>
+
       <div class="panel">
         <div class="panel-head"><span class="panel-title">만료 임박 — 한컴독스</span></div>
         <div class="panel-body" id="expiry-list"><div class="alert ai">한컴독스 탭에서 만료일을 입력하면 여기에 표시돼요.</div></div>
@@ -173,12 +170,12 @@
             <input type="text" id="ms365-search" placeholder="이름 또는 이메일 검색..." oninput="renderMS365()">
             <select id="ms365-filter" onchange="renderMS365()">
               <option value="">전체</option><option value="active">활성</option>
-              <option value="inactive">비활성</option><option value="warn">미사용 의심</option>
+              <option value="inactive">비활성</option>
               <option value="nolicense">라이선스 없음</option>
             </select>
           </div>
           <div class="table-wrap">
-            <table><thead><tr><th>이름 / 이메일</th><th>라이선스</th><th>상태</th><th>마지막 로그인</th><th>작업</th></tr></thead>
+            <table><thead><tr><th>이름 / 이메일</th><th>라이선스</th><th>상태</th><th>작업</th></tr></thead>
             <tbody id="ms365-tbody"><tr class="erow"><td colspan="5">새로고침 버튼을 눌러주세요</td></tr></tbody></table>
           </div>
         </div>
@@ -306,7 +303,7 @@ function renderMS365(){
   let users=ms365Users.filter(u=>{
     const mq=!q||(u.displayName||'').toLowerCase().includes(q)||(u.userPrincipalName||'').toLowerCase().includes(q);
     const d=9999,h=(u.assignedLicenses||[]).length>0;
-    const mf=!f||(f==='active'&&u.accountEnabled&&d<=30)||(f==='inactive'&&!u.accountEnabled)||(f==='warn'&&u.accountEnabled&&d>30)||(f==='nolicense'&&!h);
+    const mf=!f||(f==='active'&&u.accountEnabled&&d<=30)||(f==='inactive'&&!u.accountEnabled)||(f==='nolicense'&&!h);
     return mq&&mf;
   });
   const tb=document.getElementById('ms365-tbody');
@@ -315,13 +312,13 @@ function renderMS365(){
     const d=9999,h=(u.assignedLicenses||[]).length>0;
     const ln=(u.assignedLicenses||[]).map(l=>skuMap[l.skuId]||l.skuId).join(', ')||'없음';
     const iw=u.accountEnabled&&d>30;
-    const sb=!u.accountEnabled?'<span class="badge br">비활성</span>':iw?'<span class="badge ba">미사용 의심</span>':'<span class="badge bg">활성</span>';
+    const sb=!u.accountEnabled?'<span class="badge br">비활성</span>':'<span class="badge bg">활성</span>';
     const ds=d===9999?'<span style="color:var(--text-faint)">기록 없음</span>':`<span style="color:${d>30?'var(--amber)':'var(--text-muted)'}">${d}일 전</span>`;
     const ld=encodeURIComponent(JSON.stringify(u.assignedLicenses||[]));
-    return `<tr${iw?' class="wrow"':''}>
+    return `<tr>
       <td><div class="un">${u.displayName||'-'}</div><div class="ue">${u.userPrincipalName}</div></td>
       <td style="font-size:12px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${ln}">${ln}</td>
-      <td>${sb}</td><td>${ds}</td>
+      <td>${sb}</td>
       <td><div class="brow">
         ${h?`<button class="btn btn-s btn-d" onclick="removeLic('${u.id}','${u.displayName.replace(/'/g,"\\'")}','${ld}')">라이선스 제거</button>`:''}
         ${!h?`<button class="btn btn-s" onclick="assignLic('${u.id}','${u.displayName.replace(/'/g,"\\'")}')">라이선스 부여</button>`:''}
@@ -375,7 +372,7 @@ function renderHancom(){
     return `<tr${d!==null&&d<30?' class="wrow"':''}>
       <td><div class="un">${u.name}</div><div class="ue">${u.email}</div></td>
       <td><span class="badge ${u.status==='active'?'bg':'br'}">${u.status==='active'?'활성':'비활성'}</span></td>
-      <td style="font-size:12px;">${u.expiry||'-'}</td><td>${ds}</td>
+      <td style="font-size:12px;">${u.expiry||'-'}</td>
       <td style="font-size:12px;color:var(--text-muted);">${u.note||''}</td>
       <td><div class="brow">
         ${u.status==='active'?`<button class="btn btn-s btn-d" onclick="deHancom(${i})">비활성화</button>`:`<button class="btn btn-s" onclick="reHancom(${i})">활성화</button>`}
