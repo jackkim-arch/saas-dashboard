@@ -224,7 +224,7 @@
 const TENANT='7ec8c80d-428c-4fe7-96eb-cc077b4a337b';
 const CLIENT='2bea8073-deff-4a48-b10e-e0712c032792';
 const REDIRECT='https://jackkim-arch.github.io/saas-dashboard/';
-const SCOPES=['User.Read','User.Read.All','Directory.Read.All','AuditLog.Read.All','LicenseAssignment.ReadWrite.All'];
+const SCOPES=['User.Read','User.Read.All','Directory.Read.All','LicenseAssignment.ReadWrite.All'];
 
 const msalCfg={auth:{clientId:CLIENT,authority:`https://login.microsoftonline.com/${TENANT}`,redirectUri:REDIRECT},cache:{cacheLocation:'sessionStorage'}};
 const msalApp=new msal.PublicClientApplication(msalCfg);
