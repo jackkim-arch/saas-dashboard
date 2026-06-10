@@ -285,7 +285,7 @@ async function refreshMS365(){
   try{
     const skus=await gGet('/subscribedSkus');
     (skus.value||[]).forEach(s=>{skuMap[s.skuId]=s.skuPartNumber;});
-    const fields='id,displayName,userPrincipalName,assignedLicenses,signInActivity,accountEnabled';
+    const fields='id,displayName,userPrincipalName,assignedLicenses,accountEnabled';
     let url=`/users?$select=${fields}&$top=999`,all=[];
     while(url){const d=await gGet(url);all=all.concat(d.value||[]);url=d['@odata.nextLink']?d['@odata.nextLink'].replace('https://graph.microsoft.com/v1.0',''):null;}
     ms365Users=all;
@@ -305,14 +305,14 @@ function renderMS365(){
   const f=document.getElementById('ms365-filter')?.value||'';
   let users=ms365Users.filter(u=>{
     const mq=!q||(u.displayName||'').toLowerCase().includes(q)||(u.userPrincipalName||'').toLowerCase().includes(q);
-    const d=dS(u.signInActivity?.lastSignInDateTime),h=(u.assignedLicenses||[]).length>0;
+    const d=9999,h=(u.assignedLicenses||[]).length>0;
     const mf=!f||(f==='active'&&u.accountEnabled&&d<=30)||(f==='inactive'&&!u.accountEnabled)||(f==='warn'&&u.accountEnabled&&d>30)||(f==='nolicense'&&!h);
     return mq&&mf;
   });
   const tb=document.getElementById('ms365-tbody');
   if(!users.length){tb.innerHTML='<tr class="erow"><td colspan="5">검색 결과 없음</td></tr>';return;}
   tb.innerHTML=users.map(u=>{
-    const d=dS(u.signInActivity?.lastSignInDateTime),h=(u.assignedLicenses||[]).length>0;
+    const d=9999,h=(u.assignedLicenses||[]).length>0;
     const ln=(u.assignedLicenses||[]).map(l=>skuMap[l.skuId]||l.skuId).join(', ')||'없음';
     const iw=u.accountEnabled&&d>30;
     const sb=!u.accountEnabled?'<span class="badge br">비활성</span>':iw?'<span class="badge ba">미사용 의심</span>':'<span class="badge bg">활성</span>';
@@ -391,11 +391,11 @@ function svHancom(){localStorage.setItem('aitrics_hancom',JSON.stringify(hancomU
 
 function renderOverview(){
   updateStats();
-  const unused=ms365Users.filter(u=>u.accountEnabled&&dS(u.signInActivity?.lastSignInDateTime)>30);
+  const unused=ms365Users.filter(u=>u.accountEnabled&&9999>30);
   const ul=document.getElementById('unused-list');
   if(!ms365Users.length){ul.innerHTML='<div class="alert ai">MS365 탭에서 새로고침하면 여기에 표시돼요.</div>';}
   else if(!unused.length){ul.innerHTML='<div class="alert as">미사용 의심 계정이 없어요.</div>';}
-  else{ul.innerHTML=`<div class="table-wrap"><table><thead><tr><th>이름</th><th>이메일</th><th>마지막 로그인</th><th>경과일</th></tr></thead><tbody>${unused.map(u=>{const d=dS(u.signInActivity?.lastSignInDateTime);return`<tr><td><div class="un">${u.displayName}</div></td><td style="font-size:12px;color:var(--text-faint);">${u.userPrincipalName}</td><td style="font-size:12px;">${u.signInActivity?.lastSignInDateTime?new Date(u.signInActivity.lastSignInDateTime).toLocaleDateString('ko-KR'):'기록 없음'}</td><td><span class="badge ba">${d===9999?'기록 없음':d+'일'}</span></td></tr>`;}).join('')}</tbody></table></div>`;}
+  else{ul.innerHTML=`<div class="table-wrap"><table><thead><tr><th>이름</th><th>이메일</th></tr></thead><tbody>${unused.map(u=>`<tr><td><div class="un">${u.displayName}</div></td><td style="font-size:12px;color:var(--text-faint);">${u.userPrincipalName}</td></tr>`).join('')}</tbody></table></div>`;}
   const exp=hancomUsers.filter(u=>{const d=dU(u.expiry);return u.status==='active'&&d!==null&&d<30;});
   const el=document.getElementById('expiry-list');
   if(!exp.length){el.innerHTML='<div class="alert ai">만료 임박 계정이 없어요.</div>';}
@@ -404,7 +404,7 @@ function renderOverview(){
 
 function updateStats(){
   const ma=ms365Users.filter(u=>u.accountEnabled).length;
-  const mu=ms365Users.filter(u=>u.accountEnabled&&dS(u.signInActivity?.lastSignInDateTime)>30).length;
+  const mu=ms365Users.filter(u=>u.accountEnabled&&9999>30).length;
   document.getElementById('ov-ms').textContent=ms365Users.length?ma:'—';
   document.getElementById('ov-ms-sub').textContent=ms365Users.length?`전체 ${ms365Users.length}명`:'로그인 후 표시';
   document.getElementById('ov-un').textContent=ms365Users.length?mu:'—';
